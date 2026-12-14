@@ -949,6 +949,11 @@ litellm_settings:
   retry_after: 30
 router_settings:
   fallbacks:
+    # Personal config (2026-12-14): active custom route had no fallback on
+    # provider 429s ("No fallback model group found"). Fall back to the
+    # direct DeepSeek model group already configured above.
+    - custom/opencode-go/deepseek-v4.1-flash:
+        - deepseek/deepseek-v4-pro
     - anthropic/claude-opus-4-8:
         - anthropic/claude-opus-4-7
     - anthropic/claude-opus-4-7:
@@ -1045,3 +1050,10 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   database_url: os.environ/DATABASE_URL
   store_model_in_db: false
+  # Spend guardrail (personal config): intentionally NOT set. With
+  # store_model_in_db: false + master-key-only auth, per-key max_budget
+  # (needs DB virtual keys) is unavailable and a top-level max_budget is
+  # in-memory only (resets on restart). Uncomment with an amount only if
+  # you accept those semantics:
+  # max_budget: 100.0
+  # budget_duration: 30d

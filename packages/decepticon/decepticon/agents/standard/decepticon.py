@@ -71,7 +71,10 @@ from decepticon_core.plugin_loader import (
 )
 
 _ROLE = "decepticon"
-_RECURSION_LIMIT = 400
+# Personal config (2026-12-14): raised from 400 — a single long run hit
+# GraphRecursionError after ~14h and forced a thread move. Feeds both the
+# LangGraph hard cap (with_config below) and StepBudgetMiddleware.
+_RECURSION_LIMIT = 10000
 
 
 logger = logging.getLogger(__name__)

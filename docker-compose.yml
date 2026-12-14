@@ -28,8 +28,11 @@ services:
     container_name: decepticon${DECEPTICON_STACK_NAME:+-${DECEPTICON_STACK_NAME}}-litellm
     volumes:
       - ./config/litellm.yaml:/app/config.yaml:ro
-      - ${CLAUDE_CREDENTIALS_VOLUME:-/dev/null}:/root/.claude/.credentials.json
-      - ${CODEX_AUTH_VOLUME:-/dev/null}:/root/.codex/auth.json
+      # Personal config (2026-12-14): OAuth credential mounts removed.
+      # Claude/Codex auth methods are disabled in .env (priority =
+      # custom_openai_api); factory/handler code skips missing/invalid
+      # credential files cleanly. Re-add RW mounts only if re-enabling them
+      # (token refresh persistence lives in LiteLLM).
     entrypoint: ["python", "/app/litellm_startup.py"]
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     ports:
@@ -61,6 +64,8 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - decepticon-net
+    # Personal config (2026-12-14): uniform resource cap (was uncapped).
+    mem_limit: 1g
     restart: unless-stopped
     logging: *default-logging
 
@@ -336,9 +341,9 @@ services:
           export LANGSERVE_GRAPHS="$$(python -m decepticon.graph_registry 2>/dev/null || echo '{}')";
         fi;
         if [ -z "$${LANGGRAPH_STRICT_ASYNC:-}" ]; then
-          exec langgraph dev --host 0.0.0.0 --port 2024 --no-browser --n-jobs-per-worker 10 --allow-blocking;
+          exec langgraph dev --host 0.0.0.0 --port 2024 --no-browser --n-jobs-per-worker 10 --allow-blocking --no-reload;
         else
-          exec langgraph dev --host 0.0.0.0 --port 2024 --no-browser --n-jobs-per-worker 10;
+          exec langgraph dev --host 0.0.0.0 --port 2024 --no-browser --n-jobs-per-worker 10 --no-reload;
         fi
     build:
       context: .
@@ -380,15 +385,18 @@ services:
       # benchmark mode (rule overrides + challenge context inject).
     volumes:
       - langgraph_data:/app/.langgraph_api
-      # Mount the OAuth credential files read-only so the LLM factory can
-      # check file presence + valid JSON before adding a method to the
-      # fallback chain. Without this the factory would trust the
-      # ``DECEPTICON_AUTH_*`` boolean alone and a stale flag
-      # (e.g. ``codex logout`` after onboard) would generate a 401-fallback
-      # storm. Read-only because langgraph never refreshes tokens — that's
-      # the LiteLLM container's job.
-      - ${CLAUDE_CREDENTIALS_VOLUME:-/dev/null}:/root/.claude/.credentials.json:ro
-      - ${CODEX_AUTH_VOLUME:-/dev/null}:/root/.codex/auth.json:ro
+      # Personal config (2026-12-14): raise main-agent recursion_limit 400 -> 10000
+      # when using published ghcr images. _RECURSION_LIMIT (agents/standard/
+      # decepticon.py line 74) feeds both langgraph with_config(recursion_limit)
+      # and StepBudgetMiddleware. The patched file in patches/ differs from
+      # stock only on that line; local image builds use the source change instead.
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/decepticon.py.patched-10000:/app/packages/decepticon/decepticon/agents/standard/decepticon.py:ro
+      # Personal config (2026-12-14): OAuth credential mounts removed.
+      # DECEPTICON_AUTH_CLAUDE_CODE/CHATGPT=false and priority is
+      # custom_openai_api, so the factory never evaluates these methods
+      # (_method_is_configured short-circuits before touching files;
+      # _oauth_credentials_present fail-closed skips missing/invalid).
+      # Re-add :ro mounts only when re-enabling an OAuth method.
       # Telemetry identity. The anonymous install_id is minted under
       # $DECEPTICON_HOME/telemetry; without this mount it lived only in the
       # container's writable layer, so every image update minted a NEW id
@@ -424,8 +432,10 @@ services:
       # keeping the sandbox itself isolated from the infra plane.
       - decepticon-net
       - sandbox-net
-    mem_limit: 2g
-    memswap_limit: 4g
+    # Personal config (2026-12-14): raised from 2g/4g — cgroup memory.peak hit
+    # the 2GiB cap (memory.events max=5220, ~1.4GiB swap) during long runs.
+    mem_limit: 4g
+    memswap_limit: 6g
     restart: unless-stopped
     logging: *default-logging
 
@@ -479,6 +489,8 @@ services:
       start_period: 90s
     networks:
       - decepticon-net
+    # Personal config (2026-12-14): uniform resource cap (was uncapped).
+    mem_limit: 1g
     restart: unless-stopped
     logging: *default-logging
     # v1.1.8: web dashboard is no longer brought up by default `decepticon
@@ -543,6 +555,9 @@ services:
       - decepticon-net
     profiles:
       - cli
+    # Personal config (2026-12-14): CLI log was unbounded (190MB, no rotation).
+    mem_limit: 1g
+    logging: *default-logging
 
   # ── C2 Infrastructure (profile-based, default: c2-sliver) ───────────
   # Each C2 framework runs as a profile-based service on sandbox-net.
@@ -607,8 +622,8 @@ services:
       # if it were absent the ingest degrades to substring-only retrieval.
       litellm:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:${SKILLOGY_REST_PORT:-9100}:9100"
+    # Personal config (2026-12-14): host port publish removed — only in-stack
+    # consumer uses http://skillogy:9100 internally (debug-only publish).
     environment:
       - SKILLOGY_REST_PORT=9100
       - SKILLOGY_NEO4J_URI=bolt://neo4j:7687
@@ -632,6 +647,8 @@ services:
       start_period: 30s
     networks:
       - decepticon-net
+    # Personal config (2026-12-14): uniform resource cap (was uncapped).
+    mem_limit: 512m
     restart: unless-stopped
     logging: *default-logging
 

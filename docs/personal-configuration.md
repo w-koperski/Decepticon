@@ -53,6 +53,14 @@ budgets. Upstream issue #1213 (env-configurable limit) is still open — this
 is the local equivalent. With `--no-reload`, source/patch changes apply on
 container recreate only.
 
+Autocompact default (`middleware/run_controls.py`): `"auto" → 200000` tokens.
+Auto resolves a model-profile fraction that misses for custom gateway
+models (no LiteLLM cost-map entry), so compaction never fired and threads
+ballooned past 300k tokens (~150k billed input/call). Explicit token
+trigger (keep = 20k) is model-metadata-independent; 200k is conservative
+for ~1M-window models. For published images the patched file is
+bind-mounted (`patches/run_controls.py.patched-autocompact200k`).
+
 LiteLLM (`config/litellm.yaml`): fallback
 `custom/opencode-go/deepseek-v4.1-flash → deepseek/deepseek-v4-pro`.
 

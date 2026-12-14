@@ -19,8 +19,15 @@ class RunControls(BaseModel):
 
     fallback_models: Annotated[tuple[ModelID, ...], Field(max_length=8)] | None = None
     effort: Literal["auto", "low", "medium", "high", "max"] = "auto"
+    # Personal config (2026-12-14): default changed "auto" -> 200000 tokens.
+    # "auto" resolves via the deepagents helper's model-profile fraction;
+    # for custom gateway models (e.g. deepseek-v4.1-flash via LiteLLM) the
+    # profile lookup misses, no trigger ever fires, and threads balloon
+    # past 300k tokens (~150k billed input per call). An explicit token
+    # trigger compacts at 200k (keep = 20k) regardless of model metadata.
+    # DeepSeek-class models support up to ~1M, so 200k is conservative.
     autocompact: Literal["auto"] | Annotated[int, Field(strict=True, ge=1024, le=10_000_000)] = (
-        "auto"
+        200000
     )
 
     @field_validator("fallback_models")

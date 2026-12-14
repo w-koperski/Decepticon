@@ -398,6 +398,9 @@ services:
       - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/slots.py:/app/packages/decepticon-core/decepticon_core/contracts/slots.py:ro
       - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/decepticon.md:/app/packages/decepticon/decepticon/agents/prompts/standard/decepticon.md:ro
       - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/finding_verifier.md:/app/packages/decepticon/decepticon/agents/prompts/standard/finding_verifier.md:ro
+      # Personal config (2026-12-14): autocompact default 200000 (see
+      # patches/run_controls.py.patched-autocompact200k; fork source patch).
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/run_controls.py.patched-autocompact200k:/app/packages/decepticon/decepticon/middleware/run_controls.py:ro
       # Personal config (2026-12-14): OAuth credential mounts removed.
       # DECEPTICON_AUTH_CLAUDE_CODE/CHATGPT=false and priority is
       # custom_openai_api, so the factory never evaluates these methods

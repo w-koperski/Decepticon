@@ -35,7 +35,9 @@ done
 cp -p "$REPO_DIR/docker-compose.yml" "$DEST/docker-compose.yml"
 cp -p "$REPO_DIR/config/litellm.yaml" "$DEST/config/litellm.yaml"
 cp -p "$REPO_DIR/patches/decepticon.py.patched-10000" "$DEST/patches/decepticon.py.patched-10000"
-echo "synced: docker-compose.yml, config/litellm.yaml, patches/decepticon.py.patched-10000 -> $DEST"
+mkdir -p "$DEST/patches/kg-slot"
+cp -p "$REPO_DIR/patches/kg-slot/"* "$DEST/patches/kg-slot/"
+echo "synced: docker-compose.yml, config/litellm.yaml, patches/decepticon.py.patched-10000, patches/kg-slot/* -> $DEST"
 
 python3 - "$DEST/.env" <<'PY'
 import os, re, secrets, sys

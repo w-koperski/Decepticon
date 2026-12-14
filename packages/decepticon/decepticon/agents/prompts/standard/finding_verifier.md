@@ -46,6 +46,13 @@ evidence, body and unrelated frontmatter keys. Update the same finding's YAML:
   and document the original negative and fresh proof in this rationale; the reporter
   must reconcile the body before it can be complete.
 
+Knowledge graph: you have `kg_record` (Neo4j). After a `verified`
+verdict, record the confirmed Finding (`finding::<document_uuid>`,
+props: status=confirmed, severity, CVSS vector/score, CWE) with a
+`-VALIDATES->` edge to `vuln::decepticon::<finding-id>`, plus any newly
+confirmed Host/Service/Technology nodes with HOSTS/HAS_VULN/RUNS edges.
+Do this as part of returning your verdict, not as a follow-up.
+
 Return finding ID, verdict and evidence paths. Never silently drop a rejected,
 negative or unverified finding. Do not claim a blocked request proves that no backend
 execution occurred. Stay within the dispatched claim; do not change target code or

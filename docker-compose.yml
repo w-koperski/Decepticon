@@ -391,6 +391,13 @@ services:
       # and StepBudgetMiddleware. The patched file in patches/ differs from
       # stock only on that line; local image builds use the source change instead.
       - ${DECEPTICON_HOME:-~/.decepticon}/patches/decepticon.py.patched-10000:/app/packages/decepticon/decepticon/agents/standard/decepticon.py:ro
+      # Personal config (2026-12-14): enable KG slot for orchestrator + verifier
+      # (stock: only analyst/contract_auditor/ad_operator receive kg tools).
+      # Mount sources are the patched files under patches/kg-slot/ (mirrors of
+      # the source patches in this branch); used with published ghcr images.
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/slots.py:/app/packages/decepticon-core/decepticon_core/contracts/slots.py:ro
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/decepticon.md:/app/packages/decepticon/decepticon/agents/prompts/standard/decepticon.md:ro
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/kg-slot/finding_verifier.md:/app/packages/decepticon/decepticon/agents/prompts/standard/finding_verifier.md:ro
       # Personal config (2026-12-14): OAuth credential mounts removed.
       # DECEPTICON_AUTH_CLAUDE_CODE/CHATGPT=false and priority is
       # custom_openai_api, so the factory never evaluates these methods

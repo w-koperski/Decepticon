@@ -56,6 +56,28 @@ container recreate only.
 LiteLLM (`config/litellm.yaml`): fallback
 `custom/opencode-go/deepseek-v4.1-flash → deepseek/deepseek-v4-pro`.
 
+Web findings route (`clients/web/.../findings/route.ts`): stock filter only
+accepts `FIND-*.md`, but the artifact materializer names canonical findings
+`<severity>_<NN>_<slug>.md` — so `/api/engagements/<id>/findings` returned
+`[]` for every artifact-backed engagement. Branch accepts both conventions,
+dedupes by `document_uuid` (FIND- wins), and falls back to frontmatter CVSS
+score/vector. Takes effect on web image rebuild; until then the running
+instance uses `FIND-NN.md` symlinks to the canonical files (registry
+unaffected, recreate symlinks if a finding's path ever changes).
+
+Knowledge graph enablement (the graph was empty: only
+analyst/contract_auditor/ad_operator get KG tools stock, and the analyst
+was never delegated to):
+
+- `slots.py`: `MiddlewareSlot.KG` added for `decepticon` (orchestrator) and
+  `verifier` roles — record at commit/verdict milestones. Matching prompt
+  sections (`decepticon.md` §G, `finding_verifier.md`). For published images
+  these are bind-mounted from `patches/kg-slot/` (see compose); applies on
+  langgraph recreate.
+- `scripts/backfill-kg-from-findings.py`: replays committed artifacts into
+  KGStore (hosts/services/technologies/vulnerabilities/findings, 21 nodes /
+  33 edges for the seed engagement). Idempotent; dry-run by default.
+
 `patches/`: stock (`decepticon.py.orig-400`) and patched agent module for
 the bind mount, plus `README-recursion-limit.md` (hashes, reapply/revert).
 

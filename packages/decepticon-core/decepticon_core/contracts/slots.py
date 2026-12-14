@@ -191,6 +191,11 @@ SLOTS_PER_ROLE: dict[str, frozenset[MiddlewareSlot]] = {
         # middleware. Specialists never see workload notifications
         # because they cannot start workloads.
         MiddlewareSlot.OPSCONTROL_NOTIFICATION,
+        # Personal config (2026-12-14): orchestrator records confirmed
+        # hosts/services/findings into the Neo4j attack graph at the same
+        # milestone as artifact commits (see prompts/standard/decepticon.md §G).
+        # Slot factory is conditional — absent silently if Neo4j env missing.
+        MiddlewareSlot.KG,
     },
     # ── Standard non-bash agent (planning + interview) ──
     "soundwave": _BASE_SLOTS | {MiddlewareSlot.ENGAGEMENT_CONTEXT},
@@ -241,7 +246,9 @@ SLOTS_PER_ROLE: dict[str, frozenset[MiddlewareSlot]] = {
     # ── Plugin read-only specialist (no bash, no SandboxNotification) ──
     "detector": _BASE_SLOTS,
     # ── Plugin bash-executing specialists ──
-    "verifier": _BASH_AGENT_SLOTS,
+    # Personal config (2026-12-14): verifier records confirmed Finding ->
+    # Vulnerability graph edges at verdict time (Finding VALIDATES).
+    "verifier": _BASH_AGENT_SLOTS | {MiddlewareSlot.KG},
     # Finding reporter writes the canonical finding using filesystem tools.
     # It has no shell or sandbox notification surface.
     "finding_reporter": _BASE_SLOTS | {MiddlewareSlot.ENGAGEMENT_CONTEXT},

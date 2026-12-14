@@ -134,6 +134,28 @@ prompt for the catalog.
 </ENVIRONMENT>
 
 <RESPONSE_RULES>
+## G. Knowledge Graph (Attack Graph)
+
+You have `kg_record` / `kg_ingest` (Neo4j attack graph, engagement-scoped
+by the middleware — never pass engagement in props). Whenever a specialist
+returns confirmed hosts, services, or findings, record them in the same
+turn; do not defer to a later handover, or the graph silently lags the
+committed findings:
+
+- Host: key `host::<ip>`; Service: key `service::<ip>:<port>`, edge
+  Host `-HOSTS->` Service.
+- Vulnerability: key `vuln::decepticon::<FIND-id>`; Service `-HAS_VULN->`
+  Vulnerability.
+- Finding: key `finding::<document_uuid>`, edge `-VALIDATES->`
+  Vulnerability once a verifier confirms it; props include
+  `status: "confirmed"`, severity, CVSS vector/score, CWE.
+- Technology: Service `-RUNS->` Technology when the product is known
+  (e.g. Valkey, Vite, Mailpit).
+
+Keep props flat scalars; provenance (engagement, timestamps, created_by)
+is auto-injected. If `kg_record` returns an error, surface it in your
+objective update instead of proceeding silently.
+
 ## Response Discipline
 
 - **Between tool calls**: 1-2 sentences max. State what you found and what you're doing next.

@@ -23,6 +23,7 @@ interface Finding {
   verificationStatus?: string;
   verificationRationale?: string;
   reportStatus?: string;
+  documentUuid?: string;
 }
 
 // Flat-scalar frontmatter, matching the finding-protocol template's
@@ -157,8 +158,12 @@ function parseFindingMarkdown(content: string, filename: string): Finding {
     evidence: evidence || "No evidence recorded.",
     attackVector: attackVector || "Unknown",
     affectedAssets,
-    ...(cvssScore != null && { cvssScore }),
-    ...(cvssVector && { cvssVector }),
+    ...(cvssScore != null
+      ? { cvssScore }
+      : metadata.cvss_score && { cvssScore: parseFloat(metadata.cvss_score) || undefined }),
+    ...(cvssVector
+      ? { cvssVector }
+      : metadata.cvss_vector && { cvssVector: metadata.cvss_vector }),
     ...(cwe.length > 0 && { cwe }),
     ...(mitre.length > 0 && { mitre }),
     ...(remediation && { remediation }),
@@ -166,6 +171,7 @@ function parseFindingMarkdown(content: string, filename: string): Finding {
     ...(metadata.verification_status && { verificationStatus: metadata.verification_status }),
     ...(metadata.verification_rationale && { verificationRationale: metadata.verification_rationale }),
     ...(metadata.report_status && { reportStatus: metadata.report_status }),
+    ...(metadata.document_uuid && { documentUuid: metadata.document_uuid }),
   };
 }
 
@@ -198,15 +204,31 @@ export async function GET(
       const wsPath = resolveEngagementDir(engagement.name, WORKSPACE);
       const findingsDir = path.join(wsPath, "findings");
       const files = await fs.readdir(findingsDir);
+      // Personal config (2026-12-14): the artifact materializer names
+      // canonical findings by severity slug (e.g. high_02_*.md), not
+      // FIND-*.md, so the old FIND- prefix filter returned [] for every
+      // artifact-backed engagement. Accept both conventions and dedupe
+      // by document_uuid (FIND-* wins) so legacy symlinks/copies of the
+      // same document don't double-list.
+      const byUuid = new Map<string, Finding>();
       for (const file of files.sort()) {
-        if (file.startsWith("FIND-") && file.endsWith(".md")) {
+        if (
+          /^(FIND-|(critical|high|medium|low|informational)_\d+_)/i.test(file) &&
+          file.endsWith(".md")
+        ) {
           const content = await fs.readFile(
             path.join(findingsDir, file),
             "utf-8"
           );
-          findings.push(parseFindingMarkdown(content, file));
+          const finding = parseFindingMarkdown(content, file);
+          const key = finding.documentUuid ?? finding.id;
+          const prev = byUuid.get(key);
+          if (!prev || (!prev.id.startsWith("FIND-") && finding.id.startsWith("FIND-"))) {
+            byUuid.set(key, finding);
+          }
         }
       }
+      findings.push(...byUuid.values());
     } catch {
       // Directory doesn't exist yet
     }

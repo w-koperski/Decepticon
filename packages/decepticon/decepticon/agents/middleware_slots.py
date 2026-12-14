@@ -386,13 +386,15 @@ class _SafeSummarizationProxy(AgentMiddleware):
             logger.debug("compaction event emission failed (non-fatal)", exc_info=True)
 
     def wrap_model_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
-        self._emit_compact_event(request, "compact.start", "checking compaction threshold")
+        # Personal config (2026-12-14): no per-turn compact.start/end emits —
+        # they fired on every model call and polluted the session timeline.
+        # Keep only the failure signal (compact.summarization_skipped below);
+        # actual compaction is visible in the compacted message list itself.
         generation_started = False
 
         def checked_handler(prepared: Any) -> Any:
             nonlocal generation_started
             generation_started = True
-            self._emit_compact_event(request, "compact.end", "context check complete")
             return handler(prepared)
 
         try:
@@ -415,13 +417,12 @@ class _SafeSummarizationProxy(AgentMiddleware):
             return handler(request)
 
     async def awrap_model_call(self, request: Any, handler: Callable[[Any], Awaitable[Any]]) -> Any:
-        self._emit_compact_event(request, "compact.start", "checking compaction threshold")
+        # (per-turn compact.start/end emits removed — see sync wrap_model_call)
         generation_started = False
 
         async def checked_handler(prepared: Any) -> Any:
             nonlocal generation_started
             generation_started = True
-            self._emit_compact_event(request, "compact.end", "context check complete")
             return await handler(prepared)
 
         try:

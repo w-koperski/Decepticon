@@ -401,6 +401,9 @@ services:
       # Personal config (2026-12-14): autocompact default 200000 (see
       # patches/run_controls.py.patched-autocompact200k; fork source patch).
       - ${DECEPTICON_HOME:-~/.decepticon}/patches/run_controls.py.patched-autocompact200k:/app/packages/decepticon/decepticon/middleware/run_controls.py:ro
+      # Personal config (2026-12-14): drop per-turn compact.start/end timeline
+      # events from _SafeSummarizationProxy (check-only noise; failure signal kept).
+      - ${DECEPTICON_HOME:-~/.decepticon}/patches/middleware_slots.py.patched-quiet-compact:/app/packages/decepticon/decepticon/agents/middleware_slots.py:ro
       # Personal config (2026-12-14): OAuth credential mounts removed.
       # DECEPTICON_AUTH_CLAUDE_CODE/CHATGPT=false and priority is
       # custom_openai_api, so the factory never evaluates these methods

@@ -53,6 +53,14 @@ budgets. Upstream issue #1213 (env-configurable limit) is still open — this
 is the local equivalent. With `--no-reload`, source/patch changes apply on
 container recreate only.
 
+Session-timeline noise (`agents/middleware_slots.py`): `_SafeSummarizationProxy`
+emitted `compact.start`/`compact.end` on **every** model call (threshold
+check only), flooding the timeline. Personal build removes the per-turn
+emits, keeping the `compact.summarization_skipped` failure signal; actual
+compaction remains visible in the compacted message list. Bind-mounted
+(`patches/middleware_slots.py.patched-quiet-compact`), applies on next
+langgraph recreate.
+
 Autocompact default (`middleware/run_controls.py`): `"auto" → 200000` tokens.
 Auto resolves a model-profile fraction that misses for custom gateway
 models (no LiteLLM cost-map entry), so compaction never fired and threads
